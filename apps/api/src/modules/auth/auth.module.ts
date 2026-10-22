@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, Global } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PasswordHasherService } from './services/password-hasher.service';
@@ -9,6 +9,7 @@ import { TenantAuthGuard } from '../../common/guards/tenant-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { OwnershipGuard } from '../../common/guards/ownership.guard';
 
+@Global()
 @Module({
   imports: [
     ConfigModule,

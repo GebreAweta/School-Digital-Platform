@@ -20,6 +20,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { TransportModule } from './modules/transport/transport.module';
 import { DocumentsModule } from './modules/documents/documents.module';
 import { AiModule } from './modules/ai/ai.module';
+import { HealthModule } from './modules/health/health.module';
 import { TenantAuthGuard } from './common/guards/tenant-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 
@@ -53,6 +54,7 @@ import { RolesGuard } from './common/guards/roles.guard';
     TransportModule,
     DocumentsModule,
     AiModule,
+    HealthModule,
   ],
   providers: [
     {
