@@ -1,0 +1,28 @@
+{
+  "name": "edunexus-ethiopia",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EduNexus Ethiopia: Secondary & Preparatory School Digital Management Platform",
+  "author": "EduNexus Engineering Cohort",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "pnpm -r --filter=!@edunexus/mobile build",
+    "test": "pnpm -r --filter=!@edunexus/mobile test",
+    "lint": "pnpm -r --filter=!@edunexus/mobile lint",
+    "typecheck": "pnpm -r --filter=!@edunexus/mobile typecheck",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",
+    "dev:db": "docker compose up -d postgres redis",
+    "db:generate": "pnpm --filter @edunexus/database db:generate",
+    "db:migrate": "pnpm --filter @edunexus/database db:migrate",
+    "db:seed": "pnpm --filter @edunexus/database db:seed"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.19",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}
