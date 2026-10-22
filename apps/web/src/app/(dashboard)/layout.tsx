@@ -28,6 +28,8 @@ import {
   HeartHandshake,
   Layers,
   FileText,
+  Megaphone,
+  Sparkles,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
@@ -55,6 +57,8 @@ const navItems: NavItem[] = [
   { nameKey: 'nav.attendance', href: '/attendance', icon: CalendarDays },
   { nameKey: 'nav.library', href: '/library', icon: BookOpen },
   { nameKey: 'nav.transport', href: '/transport', icon: Bus },
+  { nameKey: 'nav.announcements', href: '/announcements', icon: Megaphone },
+  { nameKey: 'nav.ai', href: '/ai-assistant', icon: Sparkles, badge: 'AI' },
   { nameKey: 'nav.settings', href: '/settings', icon: Settings },
 ];
 

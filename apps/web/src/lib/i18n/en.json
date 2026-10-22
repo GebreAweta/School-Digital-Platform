@@ -52,6 +52,8 @@
     "library": "Library",
     "counseling": "Counseling",
     "transport": "Transport",
+    "announcements": "Announcements",
+    "ai": "AI Assistant",
     "staff": "Staff & HR",
     "settings": "School Settings"
   },

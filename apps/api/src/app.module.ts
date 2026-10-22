@@ -15,6 +15,11 @@ import { AttendanceModule } from './modules/attendance/attendance.module';
 import { TimetableModule } from './modules/timetable/timetable.module';
 import { AssessmentsModule } from './modules/assessments/assessments.module';
 import { FinanceModule } from './modules/finance/finance.module';
+import { LibraryModule } from './modules/library/library.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { TransportModule } from './modules/transport/transport.module';
+import { DocumentsModule } from './modules/documents/documents.module';
+import { AiModule } from './modules/ai/ai.module';
 import { TenantAuthGuard } from './common/guards/tenant-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 
@@ -43,6 +48,11 @@ import { RolesGuard } from './common/guards/roles.guard';
     TimetableModule,
     AssessmentsModule,
     FinanceModule,
+    LibraryModule,
+    NotificationsModule,
+    TransportModule,
+    DocumentsModule,
+    AiModule,
   ],
   providers: [
     {

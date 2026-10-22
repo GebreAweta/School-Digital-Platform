@@ -43,6 +43,11 @@ async function bootstrap() {
     .addTag('Timetable', 'Weekly period scheduling matrix with collision prevention')
     .addTag('Assessments & Homework', 'Quizzes, homework, mid and final exams with mark locking')
     .addTag('Finance & Payments', 'Tuition schedules, invoices, cash receipts, and Telebirr gateway')
+    .addTag('Library Management', 'Book catalog, ISBN indexing, physical copies, and borrowing circulation')
+    .addTag('Announcements & Notifications', 'School-wide and targeted role announcements, in-app notifications')
+    .addTag('Transport Management', 'Bus fleet, driver records, routes, and student passenger assignments')
+    .addTag('Documents & Certificates', 'Tamper-evident student IDs, completion certificates, and verification')
+    .addTag('AI Educational Assistant', 'Socratic Ethiopian curriculum tutor, MoE lesson plans, and parent summaries')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

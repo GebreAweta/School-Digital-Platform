@@ -151,6 +151,13 @@ model School {
   periodSlots     PeriodSlot[]
   feeSchedules    FeeSchedule[]
   auditLogs       AuditLog[]
+  books           Book[]
+  announcements   Announcement[]
+  notifications   Notification[]
+  vehicles        Vehicle[]
+  drivers         Driver[]
+  busRoutes       BusRoute[]
+  certificates    StudentCertificate[]
 
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -188,6 +195,7 @@ model AcademicYear {
   terms          Term[]
   enrollments    Enrollment[]
   feeSchedules   FeeSchedule[]
+  busAssignments StudentBusAssignment[]
 
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
@@ -237,8 +245,11 @@ model User {
   studentProfile StudentProfile?
   parentProfile  ParentProfile?
   teacherProfile TeacherProfile?
-  auditLogs      AuditLog[]      @relation("ActorAuditLogs")
+  driverProfile  Driver?
+  auditLogs      AuditLog[]           @relation("ActorAuditLogs")
   sessions       Session[]
+  announcements  Announcement[]       @relation("AuthorAnnouncements")
+  notifications  Notification[]       @relation("UserNotifications")
 
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
@@ -390,6 +401,10 @@ model StudentProfile {
   studentAttendances     StudentAttendance[]
   studentMarks           StudentMark[]
   invoices               Invoice[]
+  bookBorrowings         BookBorrowing[]
+  busAssignments         StudentBusAssignment[]
+  certificates           StudentCertificate[]
+  disciplinaryRecords    DisciplinaryRecord[]
 
   createdAt              DateTime                @default(now())
   updatedAt              DateTime                @updatedAt
@@ -771,4 +786,300 @@ model AuditLog {
   @@index([schoolId, timestamp])
   @@index([actorId, timestamp])
   @@index([resource, resourceId])
+}
+
+// ==========================================
+// 12. LIBRARY MANAGEMENT
+// ==========================================
+
+enum BookCopyStatus {
+  AVAILABLE
+  BORROWED
+  RESERVED
+  DAMAGED
+  LOST
+}
+
+enum BorrowingStatus {
+  ACTIVE
+  RETURNED
+  OVERDUE
+  LOST
+}
+
+model Book {
+  id              String      @id @default(uuid())
+  schoolId        String
+  school          School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  isbn            String?
+  title           String
+  author          String
+  category        String      // e.g. "Natural Science", "Social Science", "Amharic Literature", "Mathematics"
+  publisher       String?
+  publicationYear Int?
+  callNumber      String?     // Library shelf reference e.g., "510.7 HEB"
+  edition         String?
+  totalCopies     Int         @default(1)
+  availableCopies Int         @default(1)
+
+  copies          BookCopy[]
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([schoolId, title])
+  @@index([schoolId, author])
+  @@index([schoolId, category])
+  @@index([isbn])
+}
+
+model BookCopy {
+  id              String         @id @default(uuid())
+  bookId          String
+  book            Book           @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  accessionNumber String         @unique // Barcode tag / accession code e.g. "MNL-LIB-2017-009"
+  status          BookCopyStatus @default(AVAILABLE)
+  condition       String?        // "NEW", "GOOD", "FAIR", "DAMAGED"
+
+  borrowings      BookBorrowing[]
+
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([bookId, status])
+}
+
+model BookBorrowing {
+  id               String          @id @default(uuid())
+  copyId           String
+  copy             BookCopy        @relation(fields: [copyId], references: [id], onDelete: Restrict)
+  studentId        String
+  student          StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  borrowedAt       DateTime        @default(now())
+  dueDate          DateTime
+  returnedAt       DateTime?
+  status           BorrowingStatus @default(ACTIVE)
+  fineAmount       Decimal         @default(0) @db.Decimal(8, 2)
+  finePaid         Boolean         @default(false)
+  issuedByUserId   String?
+  returnedToUserId String?
+  remarks          String?
+
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([studentId, status])
+  @@index([copyId, status])
+  @@index([dueDate, status])
+}
+
+// ==========================================
+// 13. ANNOUNCEMENTS & NOTIFICATIONS
+// ==========================================
+
+enum AnnouncementPriority {
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum AnnouncementAudience {
+  ALL
+  TEACHERS
+  STUDENTS
+  PARENTS
+  STAFF
+}
+
+model Announcement {
+  id          String               @id @default(uuid())
+  schoolId    String
+  school      School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  title       String
+  content     String
+  priority    AnnouncementPriority @default(NORMAL)
+  audience    AnnouncementAudience @default(ALL)
+  authorId    String
+  author      User                 @relation("AuthorAnnouncements", fields: [authorId], references: [id], onDelete: Cascade)
+  publishedAt DateTime             @default(now())
+  expiresAt   DateTime?
+
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  @@index([schoolId, priority])
+  @@index([schoolId, audience])
+  @@index([publishedAt])
+}
+
+enum NotificationType {
+  ATTENDANCE
+  GRADE
+  FEE
+  ANNOUNCEMENT
+  SYSTEM
+  ASSIGNMENT
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  schoolId  String
+  school    School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User             @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      NotificationType @default(SYSTEM)
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  metadata  Json?
+
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead])
+  @@index([schoolId, createdAt])
+}
+
+// ==========================================
+// 14. TRANSPORT MANAGEMENT
+// ==========================================
+
+enum VehicleStatus {
+  ACTIVE
+  MAINTENANCE
+  INACTIVE
+}
+
+model Vehicle {
+  id          String        @id @default(uuid())
+  schoolId    String
+  school      School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  plateNumber String        @unique // e.g. "3-AA-A12345"
+  model       String        // e.g. "Toyota Coaster 30-Seat"
+  capacity    Int
+  status      VehicleStatus @default(ACTIVE)
+
+  routes      BusRoute[]
+
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([schoolId, status])
+}
+
+model Driver {
+  id            String     @id @default(uuid())
+  schoolId      String
+  school        School     @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  userId        String?    @unique
+  user          User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  fullName      String
+  phone         String
+  licenseNumber String     @unique
+
+  routes        BusRoute[]
+
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@index([schoolId])
+}
+
+model BusRoute {
+  id           String   @id @default(uuid())
+  schoolId     String
+  school       School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  routeName    String   // e.g. "Route 1: Megenagna - Bole - School"
+  description  String?
+  pickupPoints String[] // Ordered list of designated stops
+  vehicleId    String?
+  vehicle      Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  driverId     String?
+  driver       Driver?  @relation(fields: [driverId], references: [id], onDelete: SetNull)
+
+  studentAssignments StudentBusAssignment[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([schoolId])
+}
+
+model StudentBusAssignment {
+  id             String         @id @default(uuid())
+  studentId      String
+  student        StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  routeId        String
+  route          BusRoute       @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  pickupPoint    String
+  feeAmount      Decimal?       @db.Decimal(10, 2)
+  academicYearId String
+  academicYear   AcademicYear   @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  isActive       Boolean        @default(true)
+
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([studentId, academicYearId])
+  @@index([routeId, isActive])
+}
+
+// ==========================================
+// 15. DOCUMENTS, CERTIFICATES & DISCIPLINARY
+// ==========================================
+
+enum CertificateType {
+  TRANSCRIPT
+  COMPLETION
+  HONOR_ROLL
+  TRANSFER_CERTIFICATE
+  STUDENT_ID
+}
+
+model StudentCertificate {
+  id               String          @id @default(uuid())
+  schoolId         String
+  school           School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  studentId        String
+  student          StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  certificateType  CertificateType
+  certificateNo    String          @unique // e.g. "CERT-2017-00123"
+  title            String
+  description      String?
+  issuedAt         DateTime        @default(now())
+  issuedByUserId   String?
+  pdfUrl           String?
+  verificationCode String          @unique // Hash for anti-tamper QR verification
+  metadata         Json?
+
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([schoolId, certificateType])
+  @@index([studentId])
+  @@index([verificationCode])
+}
+
+enum DisciplinarySeverity {
+  WARNING
+  MINOR
+  MAJOR
+  EXPULSION
+}
+
+model DisciplinaryRecord {
+  id             String               @id @default(uuid())
+  studentId      String
+  student        StudentProfile       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  incidentDate   DateTime
+  incident       String
+  severity       DisciplinarySeverity @default(WARNING)
+  actionTaken    String
+  reportedBy     String?
+  counselorNotes String?              // Confidential to Counselor, Principal, and School Admin
+
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@index([studentId])
 }

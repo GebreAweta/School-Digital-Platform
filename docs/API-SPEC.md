@@ -166,14 +166,57 @@
 | `POST` | `/finance/webhooks/telebirr` | Public (Signed) | Telebirr payment callback handler |
 | `POST` | `/finance/webhooks/chapa` | Public (Signed) | Chapa payment callback handler |
 
-#### 4.10 AI School Assistant (`/api/v1/ai`)
+#### 4.10 Library Management (`/api/v1/library`)
 
 | Method | Endpoint | Allowed Roles | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/ai/student/tutor` | `STUDENT` | Ask Socratic question within curriculum context |
-| `POST` | `/ai/teacher/lesson-plan` | `TEACHER` | Generate Ethiopian curriculum lesson plan |
-| `POST` | `/ai/teacher/quiz-gen` | `TEACHER` | Generate multiple choice questions with answers |
-| `POST` | `/ai/parent/summary` | `PARENT` | Generate simplified progress summary for child |
+| `POST` | `/library/books` | `LIBRARIAN`, `ADMIN` | Register catalog book with auto-generated physical copies |
+| `GET`  | `/library/books` | Authenticated | Search & filter library catalog with copy availability |
+| `GET`  | `/library/books/:id` | Authenticated | Detailed book metadata with barcode copies |
+| `POST` | `/library/borrowings/issue` | `LIBRARIAN`, `ADMIN` | Issue book copy to student |
+| `POST` | `/library/borrowings/:id/return` | `LIBRARIAN`, `ADMIN` | Check in returned copy and settle damage/overdue fines |
+| `GET`  | `/library/students/:studentId/borrowings` | `LIBRARIAN`, `TEACHER`, `OWNER` | Student borrowing history |
+| `GET`  | `/library/borrowings/overdue` | `LIBRARIAN`, `ADMIN` | List all overdue borrowings with student emergency contacts |
+
+#### 4.11 Communication & Announcements (`/api/v1/communication`)
+
+| Method | Endpoint | Allowed Roles | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/communication/announcements` | `ADMIN`, `PRINCIPAL`, `COORDINATOR` | Broadcast school-wide or targeted role announcement |
+| `GET`  | `/communication/announcements` | Authenticated | Get announcements filtered by user role audience |
+| `GET`  | `/communication/notifications` | Authenticated | In-app notification feed for authenticated user |
+| `PATCH`| `/communication/notifications/:id/read` | Authenticated | Mark notification as read |
+| `PATCH`| `/communication/notifications/read-all` | Authenticated | Mark all notifications as read |
+| `POST` | `/communication/notifications/send` | `ADMIN`, `CLASS_TEACHER` | Dispatch targeted notification to user |
+
+#### 4.12 Transport Management (`/api/v1/transport`)
+
+| Method | Endpoint | Allowed Roles | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/transport/vehicles` | `TRANSPORT_MANAGER`, `ADMIN` | Register school bus vehicle |
+| `GET`  | `/transport/vehicles` | Authenticated | Fleet roster with capacity and status |
+| `POST` | `/transport/drivers` | `TRANSPORT_MANAGER`, `ADMIN` | Register certified bus driver |
+| `GET`  | `/transport/drivers` | Authenticated | Driver directory with contact and license |
+| `POST` | `/transport/routes` | `TRANSPORT_MANAGER`, `ADMIN` | Create bus route with ordered pickup stations |
+| `GET`  | `/transport/routes` | Authenticated | Route roster with passenger occupancy |
+| `POST` | `/transport/assignments` | `TRANSPORT_MANAGER`, `ADMIN` | Assign student to bus route and pickup station |
+| `GET`  | `/transport/routes/:id/students` | `TRANSPORT_MANAGER`, `ADMIN` | Passenger manifest for specific route |
+
+#### 4.13 Documents & Certificates (`/api/v1/documents`)
+
+| Method | Endpoint | Allowed Roles | Description |
+| :--- | :--- | :--- | :--- |
+| `GET`  | `/documents/verify/:code` | Public | Anti-tamper verification of certificate / student ID |
+| `POST` | `/documents/certificates/issue` | `ADMIN`, `PRINCIPAL`, `COORDINATOR` | Issue tamper-evident certificate or student ID |
+| `GET`  | `/documents/students/:studentId/certificates`| Authenticated | Certificates and ID cards issued to student |
+
+#### 4.14 AI School Assistant (`/api/v1/ai`)
+
+| Method | Endpoint | Allowed Roles | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/ai/tutor` | `STUDENT`, `TEACHER`, `ADMIN` | Socratic tutoring aligned with Ethiopian MoE syllabus |
+| `POST` | `/ai/lesson-plan` | `TEACHER`, `COORDINATOR`, `ADMIN` | Generate MoE structured secondary lesson plan |
+| `POST` | `/ai/student-summary` | `PARENT`, `TEACHER`, `COUNSELOR`, `ADMIN` | Synthesize student attendance and grades into narrative |
 
 ---
 
