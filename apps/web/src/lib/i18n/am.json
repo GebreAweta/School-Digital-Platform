@@ -371,5 +371,23 @@
     "status": "ሁኔታ",
     "actions": "እርምጃዎች",
     "receiptIssued": "ኦፊሴላዊ ደረሰኝ ተቆርጧል"
+  },
+  "grades": {
+    "title": "ውጤቶች፣ ምዘናዎች እና የውጤት ካርድ",
+    "subtitle": "ተከታታይ ምዘናዎች፣ የወቅቱ የውጤት ድምር፣ ደረጃ እና የውጤት ካርድ",
+    "selectTerm": "የትምህርት ወሰን (ሴሚስተር)",
+    "selectSubject": "የትምህርት ዓይነት",
+    "selectSection": "ክፍል",
+    "totalScore": "ድምር ውጤት (100%)",
+    "averageScore": "አማካይ",
+    "gradeLetter": "ደረጃ ፊደል",
+    "rank": "ደረጃ",
+    "conduct": "የጠባይ ውጤት",
+    "generateReportCards": "የውጤት ካርድ አውጣ",
+    "publishReportCards": "ለወላጆች ይፋ አድርግ",
+    "lockAssessment": "ውጤት ቆልፍ",
+    "locked": "የተቆለፈ",
+    "unlocked": "ክፍት",
+    "reportsGenerated": "የሴሚስተሩ የውጤት ካርዶች በተሳካ ሁኔታ ተዘጋጅተዋል"
   }
 }
