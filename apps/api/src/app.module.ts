@@ -11,6 +11,10 @@ import { StudentsModule } from './modules/students/students.module';
 import { ParentsModule } from './modules/parents/parents.module';
 import { TeachersModule } from './modules/teachers/teachers.module';
 import { AcademicsModule } from './modules/academics/academics.module';
+import { AttendanceModule } from './modules/attendance/attendance.module';
+import { TimetableModule } from './modules/timetable/timetable.module';
+import { AssessmentsModule } from './modules/assessments/assessments.module';
+import { FinanceModule } from './modules/finance/finance.module';
 import { TenantAuthGuard } from './common/guards/tenant-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 
@@ -35,6 +39,10 @@ import { RolesGuard } from './common/guards/roles.guard';
     ParentsModule,
     TeachersModule,
     AcademicsModule,
+    AttendanceModule,
+    TimetableModule,
+    AssessmentsModule,
+    FinanceModule,
   ],
   providers: [
     {

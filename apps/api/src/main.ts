@@ -39,6 +39,10 @@ async function bootstrap() {
     .addTag('Parents', 'Parent profiles, student custody links, and parent portal')
     .addTag('Teachers', 'Faculty management, subject allocations, and homeroom assignments')
     .addTag('Academics', 'Grade levels (9-12), sections, subjects, and student enrollments')
+    .addTag('Attendance', 'Daily homeroom and period roll-call with absence analytics')
+    .addTag('Timetable', 'Weekly period scheduling matrix with collision prevention')
+    .addTag('Assessments & Homework', 'Quizzes, homework, mid and final exams with mark locking')
+    .addTag('Finance & Payments', 'Tuition schedules, invoices, cash receipts, and Telebirr gateway')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
