@@ -35,6 +35,10 @@ async function bootstrap() {
     .addBearerAuth()
     .addTag('Schools', 'Multi-tenant school, campus, and academic calendar management')
     .addTag('Users', 'Staff, student, and role administration with tenant isolation')
+    .addTag('Students', 'Student admission, profile management, and confidential PII masking')
+    .addTag('Parents', 'Parent profiles, student custody links, and parent portal')
+    .addTag('Teachers', 'Faculty management, subject allocations, and homeroom assignments')
+    .addTag('Academics', 'Grade levels (9-12), sections, subjects, and student enrollments')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

@@ -7,6 +7,10 @@ import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { TenantsModule } from './modules/tenants/tenants.module';
 import { UsersModule } from './modules/users/users.module';
+import { StudentsModule } from './modules/students/students.module';
+import { ParentsModule } from './modules/parents/parents.module';
+import { TeachersModule } from './modules/teachers/teachers.module';
+import { AcademicsModule } from './modules/academics/academics.module';
 import { TenantAuthGuard } from './common/guards/tenant-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 
@@ -27,6 +31,10 @@ import { RolesGuard } from './common/guards/roles.guard';
     AuthModule,
     TenantsModule,
     UsersModule,
+    StudentsModule,
+    ParentsModule,
+    TeachersModule,
+    AcademicsModule,
   ],
   providers: [
     {
