@@ -47,15 +47,21 @@ export class AuditService {
   }
 
   private sanitizeMetadata(data: Record<string, unknown> | null | undefined): Record<string, unknown> | null {
-    if (!data) return null;
+    if (!data || typeof data !== 'object') return null;
 
-    const sensitiveKeys = ['password', 'passwordHash', 'refreshToken', 'accessToken', 'mfaSecret', 'secret'];
+    const sensitiveKeys = ['password', 'passwordHash', 'refreshToken', 'accessToken', 'mfaSecret', 'secret', 'authorization', 'token', 'apikey'];
     const sanitized: Record<string, unknown> = {};
 
     for (const [key, value] of Object.entries(data)) {
       if (sensitiveKeys.some((k) => key.toLowerCase().includes(k.toLowerCase()))) {
         sanitized[key] = '[REDACTED]';
-      } else if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+      } else if (Array.isArray(value)) {
+        sanitized[key] = value.map((item) =>
+          typeof item === 'object' && item !== null
+            ? this.sanitizeMetadata(item as Record<string, unknown>)
+            : item,
+        );
+      } else if (typeof value === 'object' && value !== null) {
         sanitized[key] = this.sanitizeMetadata(value as Record<string, unknown>);
       } else {
         sanitized[key] = value;
