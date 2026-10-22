@@ -371,5 +371,23 @@
     "status": "Status",
     "actions": "Actions",
     "receiptIssued": "Official Receipt Issued"
+  },
+  "grades": {
+    "title": "Grades, Assessments & Report Cards",
+    "subtitle": "Continuous assessment records, weighted term scores, class ranking, and report cards",
+    "selectTerm": "Academic Term",
+    "selectSubject": "Curriculum Subject",
+    "selectSection": "Classroom Section",
+    "totalScore": "Total (100%)",
+    "averageScore": "Average",
+    "gradeLetter": "Letter Grade",
+    "rank": "Rank",
+    "conduct": "Conduct",
+    "generateReportCards": "Generate Report Cards",
+    "publishReportCards": "Publish to Parent Portal",
+    "lockAssessment": "Lock Marks",
+    "locked": "Locked",
+    "unlocked": "Unlocked",
+    "reportsGenerated": "Semester report cards generated successfully"
   }
 }
