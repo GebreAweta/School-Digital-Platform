@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, Logger } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
@@ -24,9 +25,25 @@ async function bootstrap() {
     credentials: true,
   });
 
+  // Swagger OpenAPI documentation
+  const config = new DocumentBuilder()
+    .setTitle('EduNexus Ethiopia API')
+    .setDescription(
+      'Secondary & Preparatory School Digital Management Platform API (Grades 9–12)',
+    )
+    .setVersion('1.0')
+    .addBearerAuth()
+    .addTag('Schools', 'Multi-tenant school, campus, and academic calendar management')
+    .addTag('Users', 'Staff, student, and role administration with tenant isolation')
+    .build();
+
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('docs', app, document);
+
   const port = process.env.PORT || 3001;
   await app.listen(port);
   logger.log(`EduNexus Ethiopia Backend API running on port ${port} with base path /api/v1`);
+  logger.log(`Swagger documentation available at http://localhost:${port}/docs`);
 }
 
 bootstrap();
