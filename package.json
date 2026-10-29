@@ -12,14 +12,20 @@
     "typecheck": "pnpm -r --filter=!@edunexus/mobile typecheck",
     "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",
     "dev:db": "docker compose up -d postgres redis",
+    "dev:api": "pnpm --filter @edunexus/api start:dev",
+    "dev:web": "pnpm --filter @edunexus/web dev",
+    "start:api": "pnpm --filter @edunexus/api start",
+    "start:web": "pnpm --filter @edunexus/web start",
     "db:generate": "pnpm --filter @edunexus/database db:generate",
     "db:migrate": "pnpm --filter @edunexus/database db:migrate",
-    "db:seed": "pnpm --filter @edunexus/database db:seed"
+    "db:seed": "pnpm --filter @edunexus/database db:seed",
+    "postinstall": "prisma skills sync || exit 0"
   },
   "devDependencies": {
     "@types/node": "^20.17.19",
     "prettier": "^3.5.3",
-    "typescript": "^5.8.2"
+    "typescript": "^5.8.2",
+    "prisma": "8.0.0-rc.28"
   },
   "engines": {
     "node": ">=20.0.0",

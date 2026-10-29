@@ -38,6 +38,8 @@
   },
   "nav": {
     "dashboard": "Dashboard",
+    "myPortal": "My Role Portal",
+    "portals": "Dedicated Portals",
     "schools": "School Profile",
     "users": "User Management",
     "academics": "Academic Structure",

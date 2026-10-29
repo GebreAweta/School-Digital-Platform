@@ -30,8 +30,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${notoSansEthiopic.variable}`}>
-      <body className="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased selection:bg-primary-500 selection:text-white">
+    <html lang="en" className={`${inter.variable} ${notoSansEthiopic.variable}`} suppressHydrationWarning>
+      <body className="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased selection:bg-primary-500 selection:text-white" suppressHydrationWarning>
         <Providers>{children}</Providers>
       </body>
     </html>

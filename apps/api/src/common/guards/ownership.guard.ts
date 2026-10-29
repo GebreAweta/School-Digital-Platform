@@ -39,8 +39,17 @@ export class OwnershipGuard implements CanActivate {
     const query = request.query || {};
     const body = request.body || {};
 
-    const targetStudentId = params.studentId || (params.id && request.route?.path?.includes('/students') ? params.id : null) || (params.id && request.route?.path?.includes('/parents/children') ? params.id : null) || query.studentId || body.studentId;
-    const targetSectionId = params.sectionId || (params.id && request.route?.path?.includes('/sections') ? params.id : null) || query.sectionId || body.sectionId;
+    const targetStudentId =
+      params.studentId ||
+      (params.id && request.route?.path?.includes('/students') ? params.id : null) ||
+      (params.id && request.route?.path?.includes('/parents/children') ? params.id : null) ||
+      query.studentId ||
+      body.studentId;
+    const targetSectionId =
+      params.sectionId ||
+      (params.id && request.route?.path?.includes('/sections') ? params.id : null) ||
+      query.sectionId ||
+      body.sectionId;
 
     // 1. ABAC for PARENT role
     if (user.roles.includes(RoleType.PARENT) && targetStudentId) {
@@ -72,8 +81,8 @@ export class OwnershipGuard implements CanActivate {
       }
     }
 
-    // 2. ABAC for TEACHER role
-    if (user.roles.includes(RoleType.TEACHER) && targetSectionId) {
+    // 2. ABAC for TEACHER role (Scope Boundary Enforcement)
+    if (user.roles.includes(RoleType.TEACHER)) {
       const teacherProfile = await this.prisma.teacherProfile.findUnique({
         where: { userId: user.userId },
       });
@@ -85,27 +94,54 @@ export class OwnershipGuard implements CanActivate {
         });
       }
 
-      // Check if teacher is the homeroom teacher of this section
-      const isHomeroom = await this.prisma.section.findFirst({
-        where: {
-          id: targetSectionId,
-          homeroomTeacherId: teacherProfile.id,
-        },
-      });
-
-      if (!isHomeroom) {
-        // Check if teacher has active timetable periods assigned for this section
-        const hasTimetable = await this.prisma.timetableEntry.findFirst({
+      // Check section-level authorization
+      if (targetSectionId) {
+        // Check if teacher is the homeroom teacher of this section
+        const isHomeroom = await this.prisma.section.findFirst({
           where: {
-            sectionId: targetSectionId,
-            teacherId: teacherProfile.id,
+            id: targetSectionId,
+            homeroomTeacherId: teacherProfile.id,
           },
         });
 
-        if (!hasTimetable) {
+        if (!isHomeroom) {
+          // Check if teacher has active timetable periods assigned for this section
+          const hasTimetable = await this.prisma.timetableEntry.findFirst({
+            where: {
+              sectionId: targetSectionId,
+              teacherId: teacherProfile.id,
+            },
+          });
+
+          if (!hasTimetable) {
+            throw new ForbiddenException({
+              code: 'RESOURCE_FORBIDDEN',
+              message: 'Access denied: teacher is not assigned to the target section.',
+            });
+          }
+        }
+      }
+
+      // Check student-level authorization (Teachers must not access students outside authorized scope)
+      if (targetStudentId) {
+        const isEnrolledInTeacherSection = await this.prisma.enrollment.findFirst({
+          where: {
+            student: {
+              OR: [{ id: targetStudentId }, { userId: targetStudentId }],
+            },
+            section: {
+              OR: [
+                { homeroomTeacherId: teacherProfile.id },
+                { timetableEntries: { some: { teacherId: teacherProfile.id } } },
+              ],
+            },
+          },
+        });
+
+        if (!isEnrolledInTeacherSection) {
           throw new ForbiddenException({
             code: 'RESOURCE_FORBIDDEN',
-            message: 'Access denied: teacher is not assigned to the target section.',
+            message: 'Access denied: teachers cannot access students outside their authorized scope.',
           });
         }
       }

@@ -126,6 +126,58 @@ async function main() {
     });
   }
 
+  // Pre-hashed Argon2id for 'Password@123'
+  const defaultPasswordHash = '$argon2id$v=19$m=65536,t=3,p=1$wYn2Xz+3KXv2gNIkz5hRHA$Bzk6rFVQXJg0TgEzobl930UPIbTz4ZVhe9XAIJrYLBM';
+
+  const usersToSeed = [
+    { username: 'superadmin', email: 'superadmin@edunexus.et', phone: '+251911000001', role: RoleType.SUPER_ADMIN, schoolId: null },
+    { username: 'principal', email: 'principal@menelikschool.edu.et', phone: '+251911000002', role: RoleType.PRINCIPAL, schoolId: school.id },
+    { username: 'viceprincipal', email: 'vice.principal@menelikschool.edu.et', phone: '+251911000003', role: RoleType.VICE_PRINCIPAL, schoolId: school.id },
+    { username: 'coordinator', email: 'academic.coord@menelikschool.edu.et', phone: '+251911000004', role: RoleType.ACADEMIC_COORDINATOR, schoolId: school.id },
+    { username: 'teacher', email: 'birhanu.k@menelikschool.edu.et', phone: '+251911000005', role: RoleType.TEACHER, schoolId: school.id },
+    { username: 'classteacher', email: 'tigist.a@menelikschool.edu.et', phone: '+251911000006', role: RoleType.CLASS_TEACHER, schoolId: school.id },
+    { username: 'accountant', email: 'finance@menelikschool.edu.et', phone: '+251911000007', role: RoleType.ACCOUNTANT, schoolId: school.id },
+    { username: 'admin', email: 'admin@menelikschool.edu.et', phone: '+251911000008', role: RoleType.SCHOOL_ADMIN, schoolId: school.id },
+    { username: 'student', email: 'abebe.b@student.menelikschool.edu.et', phone: '+251911000009', role: RoleType.STUDENT, schoolId: school.id },
+    { username: 'parent', email: 'almaz.tefera@gmail.com', phone: '+251911000010', role: RoleType.PARENT, schoolId: school.id },
+  ];
+
+  console.log('Seeding initial platform users & roles (Password@123)...');
+  for (const u of usersToSeed) {
+    const user = await prisma.user.upsert({
+      where: { username: u.username },
+      update: {
+        passwordHash: defaultPasswordHash,
+        email: u.email,
+        phoneNumber: u.phone,
+        schoolId: u.schoolId,
+        isActive: true,
+      },
+      create: {
+        username: u.username,
+        email: u.email,
+        phoneNumber: u.phone,
+        passwordHash: defaultPasswordHash,
+        schoolId: u.schoolId,
+        isActive: true,
+      },
+    });
+
+    await prisma.userRole.upsert({
+      where: {
+        userId_role: {
+          userId: user.id,
+          role: u.role,
+        },
+      },
+      update: {},
+      create: {
+        userId: user.id,
+        role: u.role,
+      },
+    });
+  }
+
   console.log('Seeding completed successfully.');
 }
 
