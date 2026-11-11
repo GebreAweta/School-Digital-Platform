@@ -118,3 +118,85 @@ export class QueryAssessmentsDto {
   @IsOptional()
   limit?: number;
 }
+
+export class GradeBandDto {
+  @ApiProperty({ example: 'A+' })
+  @IsString()
+  @IsNotEmpty()
+  grade!: string;
+
+  @ApiProperty({ example: 'High Distinction' })
+  @IsString()
+  @IsNotEmpty()
+  labelEn!: string;
+
+  @ApiProperty({ example: 'እጅግ የላቀ' })
+  @IsString()
+  @IsNotEmpty()
+  labelAm!: string;
+
+  @ApiProperty({ example: 90 })
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  minScorePct!: number;
+
+  @ApiProperty({ example: 100 })
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  maxScorePct!: number;
+
+  @ApiProperty({ example: 4.0 })
+  @IsNumber()
+  @Min(0)
+  @Max(5)
+  gradePoint!: number;
+
+  @ApiProperty({ example: true })
+  @IsBoolean()
+  isPassing!: boolean;
+}
+
+export class UpdateGradingScaleDto {
+  @ApiPropertyOptional({ example: 'moe-standard-sec' })
+  @IsString()
+  @IsOptional()
+  id?: string;
+
+  @ApiPropertyOptional({ example: 'FDRE Ministry of Education Standard Secondary Scale' })
+  @IsString()
+  @IsOptional()
+  name?: string;
+
+  @ApiProperty({ example: 50, description: 'Statutory minimum passing threshold percentage' })
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  passingThresholdPct!: number;
+
+  @ApiProperty({ example: 85, description: 'Honor distinction threshold percentage' })
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  distinctionThresholdPct!: number;
+
+  @ApiProperty({ example: 40, description: 'Continuous assessment contribution %' })
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  continuousAssessmentWeightPct!: number;
+
+  @ApiProperty({ example: 60, description: 'Final examination contribution %' })
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  finalExamWeightPct!: number;
+
+  @ApiPropertyOptional({ type: [GradeBandDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => GradeBandDto)
+  @IsOptional()
+  bands?: GradeBandDto[];
+}

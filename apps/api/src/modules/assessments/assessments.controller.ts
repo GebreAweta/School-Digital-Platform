@@ -2,13 +2,16 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Patch,
   Body,
   Param,
   Query,
   UseGuards,
   ParseUUIDPipe,
+  Req,
 } from '@nestjs/common';
+import { Request } from 'express';
 import {
   ApiTags,
   ApiOperation,
@@ -21,6 +24,7 @@ import {
   EnterMarksDto,
   LockAssessmentDto,
   QueryAssessmentsDto,
+  UpdateGradingScaleDto,
 } from './dtos';
 import { TenantAuthGuard } from '../../common/guards/tenant-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -35,6 +39,40 @@ import { AuthenticatedUser } from '../../common/interfaces/authenticated-user.in
 @Controller('assessments')
 export class AssessmentsController {
   constructor(private readonly assessmentsService: AssessmentsService) {}
+
+  @Get('grading-scale')
+  @ApiOperation({ summary: 'Get configurable grading scale and assessment weight distribution' })
+  @ApiResponse({ status: 200, description: 'Active school grading scale policy' })
+  async getGradingScale(@CurrentUser() user: AuthenticatedUser) {
+    return this.assessmentsService.getGradingScale({
+      userId: user.userId,
+      schoolId: user.schoolId,
+      roles: user.roles,
+    });
+  }
+
+  @Put('grading-scale')
+  @Roles(RoleType.SUPER_ADMIN, RoleType.SCHOOL_ADMIN, RoleType.PRINCIPAL, RoleType.ACADEMIC_COORDINATOR)
+  @ApiOperation({ summary: 'Update configurable grading policy (weights, passing threshold, letter grade bands)' })
+  @ApiResponse({ status: 200, description: 'Grading scale policy updated' })
+  async updateGradingScale(
+    @Body() dto: UpdateGradingScaleDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    const ip = req.ip || (req.headers['x-forwarded-for'] as string);
+    const userAgent = req.headers['user-agent'];
+    return this.assessmentsService.updateGradingScale(
+      dto,
+      {
+        userId: user.userId,
+        schoolId: user.schoolId,
+        roles: user.roles,
+      },
+      ip,
+      userAgent,
+    );
+  }
 
   @Post()
   @Roles(RoleType.SUPER_ADMIN, RoleType.SCHOOL_ADMIN, RoleType.TEACHER, RoleType.ACADEMIC_COORDINATOR)

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Sparkles,
@@ -47,6 +47,8 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
+import { useCalendarStore } from '@/lib/calendar-store';
+import { gregorianToEthiopian, formatEthiopianDate, calculateScoreGrade, DEFAULT_ETHIOPIAN_MOE_GRADING_SCALE } from '@edunexus/shared';
 
 type TeacherTab =
   | 'DASHBOARD'
@@ -98,8 +100,85 @@ interface SubmissionItem {
 }
 
 export default function TeacherPortalPage() {
+  const { currentAcademicYear, currentTerm } = useCalendarStore();
+  const todayEth = gregorianToEthiopian(new Date());
+  const todayEthFormatted = formatEthiopianDate(todayEth, 'en');
   const { locale, t } = useI18n();
   const [activeTab, setActiveTab] = useState<TeacherTab>('DASHBOARD');
+
+  // Sync activeTab with URL ?tab= query parameter & sidebar navigation events
+  useEffect(() => {
+    const syncFromUrl = () => {
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        const tab = params.get('tab')?.toUpperCase();
+        if (
+          tab &&
+          [
+            'DASHBOARD',
+            'ASSIGNED_CLASSES',
+            'ASSIGNED_SUBJECTS',
+            'ATTENDANCE',
+            'GRADE_ENTRY',
+            'EXAM_MANAGEMENT',
+            'ASSIGNMENTS',
+            'GRADING',
+            'FEEDBACK',
+            'MATERIALS',
+            'ANNOUNCEMENTS',
+            'TIMETABLE',
+            'ANALYTICS',
+          ].includes(tab)
+        ) {
+          setActiveTab(tab as TeacherTab);
+        }
+      }
+    };
+
+    syncFromUrl();
+    window.addEventListener('popstate', syncFromUrl);
+    const handleCustomTab = (e: any) => {
+      if (e.detail) {
+        const detailTab = String(e.detail).toUpperCase();
+        if (
+          [
+            'DASHBOARD',
+            'ASSIGNED_CLASSES',
+            'ASSIGNED_SUBJECTS',
+            'ATTENDANCE',
+            'GRADE_ENTRY',
+            'EXAM_MANAGEMENT',
+            'ASSIGNMENTS',
+            'GRADING',
+            'FEEDBACK',
+            'MATERIALS',
+            'ANNOUNCEMENTS',
+            'TIMETABLE',
+            'ANALYTICS',
+          ].includes(detailTab)
+        ) {
+          setActiveTab(detailTab as TeacherTab);
+        }
+      } else {
+        syncFromUrl();
+      }
+    };
+    window.addEventListener('edunexus_tab_change', handleCustomTab);
+    return () => {
+      window.removeEventListener('popstate', syncFromUrl);
+      window.removeEventListener('edunexus_tab_change', handleCustomTab);
+    };
+  }, []);
+
+  const handleTabSwitch = (tabKey: TeacherTab) => {
+    setActiveTab(tabKey);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', tabKey.toLowerCase());
+      window.history.pushState(null, '', url.toString());
+      window.dispatchEvent(new CustomEvent('edunexus_tab_change', { detail: tabKey.toLowerCase() }));
+    }
+  };
 
   // Teacher Profile & Authorized Scope Definition
   const teacher = {
@@ -745,23 +824,6 @@ export default function TeacherPortalPage() {
   const lateCount = currentAttendance.filter((s) => s.status === 'LATE').length;
   const absentCount = currentAttendance.filter((s) => s.status === 'ABSENT').length;
 
-  // 13 Navigation Tabs
-  const navTabs: { key: TeacherTab; labelEn: string; labelAm: string; icon: React.ElementType; badge?: string }[] = [
-    { key: 'DASHBOARD', labelEn: 'Dashboard', labelAm: 'ዳሽቦርድ', icon: Sparkles },
-    { key: 'ASSIGNED_CLASSES', labelEn: 'Assigned Classes', labelAm: 'የተመደቡ ክፍሎች', icon: Users, badge: '3 Sections' },
-    { key: 'ASSIGNED_SUBJECTS', labelEn: 'Assigned Subjects', labelAm: 'የተመደቡ ትምህርቶች', icon: BookOpen },
-    { key: 'ATTENDANCE', labelEn: 'Attendance', labelAm: 'መገኘት', icon: CalendarCheck },
-    { key: 'GRADE_ENTRY', labelEn: 'Grade Entry', labelAm: 'ውጤት መዝገብ', icon: FileSpreadsheet },
-    { key: 'EXAM_MANAGEMENT', labelEn: 'Examination Management', labelAm: 'የፈተና አስተዳደር', icon: Award },
-    { key: 'ASSIGNMENTS', labelEn: 'Assignments', labelAm: 'የቤት ሥራዎች', icon: FileText, badge: '3 Active' },
-    { key: 'GRADING', labelEn: 'Grading', labelAm: 'ውጤት አሰጣጥ', icon: FileCheck2, badge: '3 Pending' },
-    { key: 'FEEDBACK', labelEn: 'Feedback', labelAm: 'አስተያየትና ምክር', icon: MessageSquare },
-    { key: 'MATERIALS', labelEn: 'Learning Materials', labelAm: 'የትምህርት መርጃዎች', icon: BookMarked },
-    { key: 'ANNOUNCEMENTS', labelEn: 'Announcements', labelAm: 'ማስታወቂያዎች', icon: Megaphone },
-    { key: 'TIMETABLE', labelEn: 'Timetable', labelAm: 'የክፍለ-ጊዜ ሰሌዳ', icon: Clock },
-    { key: 'ANALYTICS', labelEn: 'Performance Analytics', labelAm: 'የትምህርት ትንተና', icon: BarChart3 },
-  ];
-
   return (
     <div className="space-y-6 animate-fadeIn pb-12">
       {/* =========================================================================
@@ -920,44 +982,6 @@ export default function TeacherPortalPage() {
       )}
 
       {/* =========================================================================
-          HORIZONTAL 13-MODULE TAB BAR
-          ========================================================================= */}
-      <div className="bg-white rounded-xl border border-slate-200 p-1.5 shadow-xs overflow-x-auto">
-        <div className="flex items-center gap-1 min-w-max">
-          {navTabs.map((tab) => {
-            const Icon = tab.icon;
-            const isSelected = activeTab === tab.key;
-
-            return (
-              <button
-                key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-                  isSelected
-                    ? 'bg-sky-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-              >
-                <Icon className={`h-3.5 w-3.5 ${isSelected ? 'text-accent-300' : 'text-slate-400'}`} />
-                <span>{locale === 'am' ? tab.labelAm : tab.labelEn}</span>
-                {tab.badge && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded text-[10px] font-mono font-bold ${
-                      isSelected
-                        ? 'bg-sky-800 text-accent-200'
-                        : 'bg-slate-200 text-slate-700'
-                    }`}
-                  >
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* =========================================================================
           TAB 1: DASHBOARD (TEACHER OVERVIEW COCKPIT)
           ========================================================================= */}
       {activeTab === 'DASHBOARD' && (
@@ -995,10 +1019,10 @@ export default function TeacherPortalPage() {
                     <Clock className="h-4 w-4 text-sky-600" />
                     <span>{locale === 'am' ? 'የዛሬ ክፍለ-ጊዜያት' : "Today's Teaching Schedule (7 Periods)"}</span>
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Tikimt 20, 2017 E.C. • Science Campus</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{todayEthFormatted} • Science Campus</p>
                 </div>
                 <button
-                  onClick={() => setActiveTab('TIMETABLE')}
+                  onClick={() => handleTabSwitch('TIMETABLE')}
                   className="text-xs font-bold text-sky-700 hover:underline"
                 >
                   View Weekly Timetable →
@@ -1060,7 +1084,7 @@ export default function TeacherPortalPage() {
                           <button
                             onClick={() => {
                               setSelectedSection(slot.section.includes('11-A') ? '11-A' : slot.section.includes('11-B') ? '11-B' : '12-A');
-                              setActiveTab('GRADE_ENTRY');
+                              handleTabSwitch('GRADE_ENTRY');
                             }}
                             className="px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700"
                           >
@@ -1238,7 +1262,7 @@ export default function TeacherPortalPage() {
                         <button
                           onClick={() => {
                             setFeedbackStudentId(s.id);
-                            setActiveTab('FEEDBACK');
+                            handleTabSwitch('FEEDBACK');
                           }}
                           className="px-2.5 py-1 rounded bg-sky-50 text-sky-700 hover:bg-sky-100 font-semibold text-[11px]"
                         >
@@ -1246,7 +1270,7 @@ export default function TeacherPortalPage() {
                         </button>
                         <button
                           onClick={() => {
-                            setActiveTab('GRADE_ENTRY');
+                            handleTabSwitch('GRADE_ENTRY');
                           }}
                           className="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold text-[11px]"
                         >
@@ -1272,7 +1296,7 @@ export default function TeacherPortalPage() {
               {locale === 'am' ? 'የመምህሩ የተመደቡ የትምህርት ዓይነቶች' : 'Official Teaching Subject Allocations'}
             </h3>
             <p className="text-xs text-slate-500">
-              Department of Natural Science • Academic Year 2017 E.C. (Ethiopian Secondary Curriculum)
+              Department of Natural Science • Academic Year {currentAcademicYear?.ethiopianYear || todayEth.year} E.C. (Ethiopian Secondary Curriculum)
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-5">
@@ -1372,7 +1396,7 @@ export default function TeacherPortalPage() {
                     : `Subject Period Attendance — Section ${selectedSection}`}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Date: Tikimt 20, 2017 E.C. • Turnstile RFID Gate Cross-Referenced
+                  Date: {todayEthFormatted} • Turnstile RFID Gate Cross-Referenced
                 </p>
               </div>
 
@@ -1784,7 +1808,7 @@ export default function TeacherPortalPage() {
                       </div>
                     </div>
                     <button
-                      onClick={() => setActiveTab('GRADING')}
+                      onClick={() => handleTabSwitch('GRADING')}
                       className="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold hover:bg-sky-700"
                     >
                       Grade Submissions

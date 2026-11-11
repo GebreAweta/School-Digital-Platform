@@ -9,10 +9,11 @@ import {
   IsBoolean,
   IsArray,
   ArrayNotEmpty,
+  IsDateString,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { AcademicStream, EnrollmentStatus } from '@edunexus/database';
+import { AcademicStream, EnrollmentStatus, TermStatus } from '@edunexus/database';
 
 export class CreateGradeLevelDto {
   @ApiProperty({
@@ -212,4 +213,117 @@ export class BatchPromoteDto {
   @IsEnum(EnrollmentStatus)
   @IsOptional()
   status?: EnrollmentStatus;
+}
+
+export class CreateAcademicYearDto {
+  @ApiProperty({
+    example: '2018 E.C. (2025-2026 G.C.)',
+    description: 'Display name for academic year',
+  })
+  @IsString()
+  @IsNotEmpty()
+  name!: string;
+
+  @ApiProperty({
+    example: 2018,
+    description: 'Canonical Ethiopian calendar year number',
+  })
+  @IsInt()
+  @Min(2000)
+  @Max(2100)
+  ethiopianYear!: number;
+
+  @ApiProperty({
+    example: '2025-09-11T00:00:00.000Z',
+    description: 'Gregorian start timestamp (canonical UTC)',
+  })
+  @IsDateString()
+  gregorianStart!: string;
+
+  @ApiProperty({
+    example: '2026-07-07T23:59:59.000Z',
+    description: 'Gregorian end timestamp (canonical UTC)',
+  })
+  @IsDateString()
+  gregorianEnd!: string;
+
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Whether this academic year is set as the active tenant default',
+  })
+  @IsBoolean()
+  @IsOptional()
+  isCurrent?: boolean;
+}
+
+export class CreateTermDto {
+  @ApiProperty({
+    example: 'ay-2018-uuid',
+    description: 'Academic year UUID to attach this term to',
+  })
+  @IsString()
+  @IsNotEmpty()
+  academicYearId!: string;
+
+  @ApiProperty({
+    example: 'Semester 1',
+    description: 'Term display name (e.g., Semester 1 or ሰሚስተር 1)',
+  })
+  @IsString()
+  @IsNotEmpty()
+  name!: string;
+
+  @ApiProperty({
+    example: 1,
+    description: 'Term sequence number (1 or 2 for semesters)',
+  })
+  @IsInt()
+  @Min(1)
+  @Max(4)
+  termNumber!: number;
+
+  @ApiProperty({
+    example: '2025-09-11T00:00:00.000Z',
+    description: 'Start date in canonical UTC Gregorian',
+  })
+  @IsDateString()
+  startDate!: string;
+
+  @ApiProperty({
+    example: '2026-01-30T23:59:59.000Z',
+    description: 'End date in canonical UTC Gregorian',
+  })
+  @IsDateString()
+  endDate!: string;
+
+  @ApiPropertyOptional({
+    enum: TermStatus,
+    default: TermStatus.UPCOMING,
+    description: 'Current administrative operational status of term',
+  })
+  @IsEnum(TermStatus)
+  @IsOptional()
+  status?: TermStatus;
+}
+
+export class UpdateTermDto {
+  @ApiPropertyOptional({ example: 'Semester 1' })
+  @IsString()
+  @IsOptional()
+  name?: string;
+
+  @ApiPropertyOptional({ example: '2025-09-11T00:00:00.000Z' })
+  @IsDateString()
+  @IsOptional()
+  startDate?: string;
+
+  @ApiPropertyOptional({ example: '2026-01-30T23:59:59.000Z' })
+  @IsDateString()
+  @IsOptional()
+  endDate?: string;
+
+  @ApiPropertyOptional({ enum: TermStatus })
+  @IsEnum(TermStatus)
+  @IsOptional()
+  status?: TermStatus;
 }

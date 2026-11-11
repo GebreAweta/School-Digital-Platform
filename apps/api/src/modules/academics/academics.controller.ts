@@ -8,6 +8,9 @@ import {
   HttpCode,
   HttpStatus,
   UseGuards,
+  Patch,
+  Param,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { Request } from 'express';
 import {
@@ -23,6 +26,9 @@ import {
   CreateSubjectDto,
   EnrollStudentDto,
   BatchPromoteDto,
+  CreateAcademicYearDto,
+  CreateTermDto,
+  UpdateTermDto,
 } from './dtos';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -228,6 +234,166 @@ export class AcademicsController {
     const ip = req.ip || (req.headers['x-forwarded-for'] as string);
     const userAgent = req.headers['user-agent'];
     return this.academicsService.batchPromote(
+      dto,
+      {
+        userId: user.userId,
+        schoolId: user.schoolId,
+        roles: user.roles,
+      },
+      ip,
+      userAgent,
+    );
+  }
+
+  /**
+   * GET /api/v1/academics/academic-years
+   * List all academic years configured for tenant
+   */
+  @Get('academic-years')
+  @ApiOperation({ summary: 'List all academic years with term structures' })
+  @ApiResponse({ status: 200, description: 'List of academic years' })
+  async getAcademicYears(@CurrentUser() user: AuthenticatedUser) {
+    return this.academicsService.getAcademicYears({
+      userId: user.userId,
+      schoolId: user.schoolId,
+      roles: user.roles,
+    });
+  }
+
+  /**
+   * GET /api/v1/academics/academic-years/current
+   * Get the active current academic year and terms
+   */
+  @Get('academic-years/current')
+  @ApiOperation({ summary: 'Get currently active academic year and terms' })
+  @ApiResponse({ status: 200, description: 'Active academic year' })
+  async getCurrentAcademicYear(@CurrentUser() user: AuthenticatedUser) {
+    return this.academicsService.getCurrentAcademicYear({
+      userId: user.userId,
+      schoolId: user.schoolId,
+      roles: user.roles,
+    });
+  }
+
+  /**
+   * POST /api/v1/academics/academic-years
+   * Create an academic year with canonical dates
+   */
+  @Post('academic-years')
+  @Roles(RoleType.SUPER_ADMIN, RoleType.SCHOOL_ADMIN, RoleType.PRINCIPAL, RoleType.ACADEMIC_COORDINATOR)
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create configurable academic year' })
+  @ApiResponse({ status: 201, description: 'Academic year created' })
+  async createAcademicYear(
+    @Body() dto: CreateAcademicYearDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    const ip = req.ip || (req.headers['x-forwarded-for'] as string);
+    const userAgent = req.headers['user-agent'];
+    return this.academicsService.createAcademicYear(
+      dto,
+      {
+        userId: user.userId,
+        schoolId: user.schoolId,
+        roles: user.roles,
+      },
+      ip,
+      userAgent,
+    );
+  }
+
+  /**
+   * PATCH /api/v1/academics/academic-years/:id/current
+   * Switch the current active academic year
+   */
+  @Patch('academic-years/:id/current')
+  @Roles(RoleType.SUPER_ADMIN, RoleType.SCHOOL_ADMIN, RoleType.PRINCIPAL)
+  @ApiOperation({ summary: 'Set academic year as current active school year' })
+  async setCurrentAcademicYear(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    const ip = req.ip || (req.headers['x-forwarded-for'] as string);
+    const userAgent = req.headers['user-agent'];
+    return this.academicsService.setCurrentAcademicYear(
+      id,
+      {
+        userId: user.userId,
+        schoolId: user.schoolId,
+        roles: user.roles,
+      },
+      ip,
+      userAgent,
+    );
+  }
+
+  /**
+   * GET /api/v1/academics/terms
+   * List terms for academic year or school
+   */
+  @Get('terms')
+  @ApiOperation({ summary: 'List academic terms with start/end dates' })
+  @ApiResponse({ status: 200, description: 'List of terms' })
+  async getTerms(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('academicYearId') academicYearId?: string,
+  ) {
+    return this.academicsService.getTerms(
+      {
+        userId: user.userId,
+        schoolId: user.schoolId,
+        roles: user.roles,
+      },
+      academicYearId,
+    );
+  }
+
+  /**
+   * POST /api/v1/academics/terms
+   * Create a term
+   */
+  @Post('terms')
+  @Roles(RoleType.SUPER_ADMIN, RoleType.SCHOOL_ADMIN, RoleType.ACADEMIC_COORDINATOR)
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create term in an academic year' })
+  async createTerm(
+    @Body() dto: CreateTermDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    const ip = req.ip || (req.headers['x-forwarded-for'] as string);
+    const userAgent = req.headers['user-agent'];
+    return this.academicsService.createTerm(
+      dto,
+      {
+        userId: user.userId,
+        schoolId: user.schoolId,
+        roles: user.roles,
+      },
+      ip,
+      userAgent,
+    );
+  }
+
+  /**
+   * PATCH /api/v1/academics/terms/:id
+   * Update term dates or status
+   */
+  @Patch('terms/:id')
+  @Roles(RoleType.SUPER_ADMIN, RoleType.SCHOOL_ADMIN, RoleType.ACADEMIC_COORDINATOR)
+  @ApiOperation({ summary: 'Update term dates or operational status' })
+  async updateTerm(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateTermDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    const ip = req.ip || (req.headers['x-forwarded-for'] as string);
+    const userAgent = req.headers['user-agent'];
+    return this.academicsService.updateTerm(
+      id,
       dto,
       {
         userId: user.userId,

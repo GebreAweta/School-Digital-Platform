@@ -15,6 +15,9 @@ import {
   CreateSubjectDto,
   EnrollStudentDto,
   BatchPromoteDto,
+  CreateAcademicYearDto,
+  CreateTermDto,
+  UpdateTermDto,
 } from './dtos';
 
 export interface CallerContext {
@@ -659,5 +662,369 @@ export class AcademicsService {
       targetSectionId: dto.targetSectionId,
       targetAcademicYearId: dto.targetAcademicYearId,
     };
+  }
+
+  /**
+   * Lists all academic years for caller's school tenant.
+   */
+  async getAcademicYears(caller: CallerContext) {
+    const isSuperAdmin = caller.roles.includes(RoleType.SUPER_ADMIN);
+    const schoolId = caller.schoolId;
+
+    if (!isSuperAdmin && !schoolId) {
+      throw new ForbiddenException({
+        code: 'TENANT_FORBIDDEN',
+        message: 'Caller has no school tenant context',
+      });
+    }
+
+    return this.prisma.academicYear.findMany({
+      where: isSuperAdmin && !schoolId ? {} : { schoolId: schoolId! },
+      include: {
+        terms: {
+          orderBy: { termNumber: 'asc' },
+        },
+        _count: {
+          select: {
+            enrollments: true,
+            feeSchedules: true,
+          },
+        },
+      },
+      orderBy: { ethiopianYear: 'desc' },
+    });
+  }
+
+  /**
+   * Retrieves the currently active academic year and terms for the school.
+   */
+  async getCurrentAcademicYear(caller: CallerContext) {
+    const isSuperAdmin = caller.roles.includes(RoleType.SUPER_ADMIN);
+    const schoolId = caller.schoolId;
+
+    if (!isSuperAdmin && !schoolId) {
+      throw new ForbiddenException({
+        code: 'TENANT_FORBIDDEN',
+        message: 'Caller has no school tenant context',
+      });
+    }
+
+    const current = await this.prisma.academicYear.findFirst({
+      where: {
+        ...(isSuperAdmin && !schoolId ? {} : { schoolId: schoolId! }),
+        isCurrent: true,
+      },
+      include: {
+        terms: {
+          orderBy: { termNumber: 'asc' },
+        },
+      },
+    });
+
+    if (current) {
+      return current;
+    }
+
+    return this.prisma.academicYear.findFirst({
+      where: isSuperAdmin && !schoolId ? {} : { schoolId: schoolId! },
+      include: {
+        terms: {
+          orderBy: { termNumber: 'asc' },
+        },
+      },
+      orderBy: { ethiopianYear: 'desc' },
+    });
+  }
+
+  /**
+   * Creates a new academic year for the school.
+   */
+  async createAcademicYear(
+    dto: CreateAcademicYearDto,
+    caller: CallerContext,
+    ipAddress?: string,
+    userAgent?: string,
+  ) {
+    const targetSchoolId = caller.schoolId;
+    if (!targetSchoolId) {
+      throw new BadRequestException({
+        code: 'MISSING_SCHOOL_CONTEXT',
+        message: 'School tenant context is required to configure an academic year',
+      });
+    }
+
+    const existing = await this.prisma.academicYear.findUnique({
+      where: {
+        schoolId_ethiopianYear: {
+          schoolId: targetSchoolId,
+          ethiopianYear: dto.ethiopianYear,
+        },
+      },
+    });
+
+    if (existing) {
+      throw new ConflictException({
+        code: 'ACADEMIC_YEAR_EXISTS',
+        message: `Academic year for Ethiopian Year ${dto.ethiopianYear} already exists in this school`,
+      });
+    }
+
+    const academicYear = await this.prisma.$transaction(async (tx) => {
+      if (dto.isCurrent) {
+        await tx.academicYear.updateMany({
+          where: { schoolId: targetSchoolId, isCurrent: true },
+          data: { isCurrent: false },
+        });
+      }
+
+      const created = await tx.academicYear.create({
+        data: {
+          schoolId: targetSchoolId,
+          name: dto.name,
+          ethiopianYear: dto.ethiopianYear,
+          gregorianStart: new Date(dto.gregorianStart),
+          gregorianEnd: new Date(dto.gregorianEnd),
+          isCurrent: dto.isCurrent ?? false,
+        },
+      });
+
+      const sem1Start = new Date(dto.gregorianStart);
+      const sem2End = new Date(dto.gregorianEnd);
+      const midTime = (sem1Start.getTime() + sem2End.getTime()) / 2;
+      const sem1End = new Date(midTime - 7 * 24 * 60 * 60 * 1000);
+      const sem2Start = new Date(midTime + 7 * 24 * 60 * 60 * 1000);
+
+      await tx.term.createMany({
+        data: [
+          {
+            academicYearId: created.id,
+            name: 'Semester 1',
+            termNumber: 1,
+            startDate: sem1Start,
+            endDate: sem1End,
+            status: dto.isCurrent ? 'ACTIVE' : 'UPCOMING',
+          },
+          {
+            academicYearId: created.id,
+            name: 'Semester 2',
+            termNumber: 2,
+            startDate: sem2Start,
+            endDate: sem2End,
+            status: 'UPCOMING',
+          },
+        ],
+      });
+
+      return tx.academicYear.findUnique({
+        where: { id: created.id },
+        include: { terms: { orderBy: { termNumber: 'asc' } } },
+      });
+    });
+
+    await this.auditService.log({
+      schoolId: targetSchoolId,
+      actorId: caller.userId,
+      action: 'ACADEMIC_YEAR.CREATE',
+      resource: 'AcademicYear',
+      resourceId: academicYear?.id,
+      ipAddress,
+      userAgent,
+      metadata: {
+        name: dto.name,
+        ethiopianYear: dto.ethiopianYear,
+        isCurrent: dto.isCurrent,
+      },
+    });
+
+    return academicYear;
+  }
+
+  /**
+   * Sets the specified academic year as the active current year for the tenant.
+   */
+  async setCurrentAcademicYear(
+    id: string,
+    caller: CallerContext,
+    ipAddress?: string,
+    userAgent?: string,
+  ) {
+    const isSuperAdmin = caller.roles.includes(RoleType.SUPER_ADMIN);
+    const targetSchoolId = caller.schoolId;
+
+    const academicYear = await this.prisma.academicYear.findUnique({
+      where: { id },
+    });
+
+    if (!academicYear) {
+      throw new NotFoundException(`Academic year '${id}' not found`);
+    }
+
+    if (!isSuperAdmin && targetSchoolId && academicYear.schoolId !== targetSchoolId) {
+      throw new ForbiddenException({
+        code: 'TENANT_FORBIDDEN',
+        message: 'Academic year belongs to a different school tenant context',
+      });
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.academicYear.updateMany({
+        where: { schoolId: academicYear.schoolId, isCurrent: true },
+        data: { isCurrent: false },
+      }),
+      this.prisma.academicYear.update({
+        where: { id },
+        data: { isCurrent: true },
+      }),
+    ]);
+
+    await this.auditService.log({
+      schoolId: academicYear.schoolId,
+      actorId: caller.userId,
+      action: 'ACADEMIC_YEAR.SET_CURRENT',
+      resource: 'AcademicYear',
+      resourceId: id,
+      ipAddress,
+      userAgent,
+      metadata: {
+        academicYearId: id,
+        ethiopianYear: academicYear.ethiopianYear,
+      },
+    });
+
+    return this.prisma.academicYear.findUnique({
+      where: { id },
+      include: { terms: { orderBy: { termNumber: 'asc' } } },
+    });
+  }
+
+  /**
+   * Lists terms for an academic year or across the school.
+   */
+  async getTerms(caller: CallerContext, academicYearId?: string) {
+    const isSuperAdmin = caller.roles.includes(RoleType.SUPER_ADMIN);
+    const schoolId = caller.schoolId;
+
+    return this.prisma.term.findMany({
+      where: {
+        ...(academicYearId ? { academicYearId } : {}),
+        academicYear: isSuperAdmin && !schoolId ? {} : { schoolId: schoolId! },
+      },
+      include: {
+        academicYear: true,
+        _count: { select: { assessments: true, reportCards: true } },
+      },
+      orderBy: [{ academicYear: { ethiopianYear: 'desc' } }, { termNumber: 'asc' }],
+    });
+  }
+
+  /**
+   * Creates a term attached to an academic year.
+   */
+  async createTerm(
+    dto: CreateTermDto,
+    caller: CallerContext,
+    ipAddress?: string,
+    userAgent?: string,
+  ) {
+    const isSuperAdmin = caller.roles.includes(RoleType.SUPER_ADMIN);
+    const targetSchoolId = caller.schoolId;
+
+    const academicYear = await this.prisma.academicYear.findUnique({
+      where: { id: dto.academicYearId },
+    });
+
+    if (!academicYear) {
+      throw new NotFoundException(`Academic Year '${dto.academicYearId}' not found`);
+    }
+
+    if (!isSuperAdmin && targetSchoolId && academicYear.schoolId !== targetSchoolId) {
+      throw new ForbiddenException({
+        code: 'TENANT_FORBIDDEN',
+        message: 'Academic Year belongs to a different school tenant context',
+      });
+    }
+
+    const term = await this.prisma.term.create({
+      data: {
+        academicYearId: dto.academicYearId,
+        name: dto.name,
+        termNumber: dto.termNumber,
+        startDate: new Date(dto.startDate),
+        endDate: new Date(dto.endDate),
+        status: dto.status || 'UPCOMING',
+      },
+      include: { academicYear: true },
+    });
+
+    await this.auditService.log({
+      schoolId: academicYear.schoolId,
+      actorId: caller.userId,
+      action: 'TERM.CREATE',
+      resource: 'Term',
+      resourceId: term.id,
+      ipAddress,
+      userAgent,
+      metadata: {
+        name: dto.name,
+        termNumber: dto.termNumber,
+        academicYearId: dto.academicYearId,
+      },
+    });
+
+    return term;
+  }
+
+  /**
+   * Updates an existing term (dates, status, name).
+   */
+  async updateTerm(
+    id: string,
+    dto: UpdateTermDto,
+    caller: CallerContext,
+    ipAddress?: string,
+    userAgent?: string,
+  ) {
+    const isSuperAdmin = caller.roles.includes(RoleType.SUPER_ADMIN);
+    const targetSchoolId = caller.schoolId;
+
+    const term = await this.prisma.term.findUnique({
+      where: { id },
+      include: { academicYear: true },
+    });
+
+    if (!term) {
+      throw new NotFoundException(`Term '${id}' not found`);
+    }
+
+    if (!isSuperAdmin && targetSchoolId && term.academicYear.schoolId !== targetSchoolId) {
+      throw new ForbiddenException({
+        code: 'TENANT_FORBIDDEN',
+        message: 'Term belongs to a different school tenant context',
+      });
+    }
+
+    const updated = await this.prisma.term.update({
+      where: { id },
+      data: {
+        ...(dto.name ? { name: dto.name } : {}),
+        ...(dto.startDate ? { startDate: new Date(dto.startDate) } : {}),
+        ...(dto.endDate ? { endDate: new Date(dto.endDate) } : {}),
+        ...(dto.status ? { status: dto.status } : {}),
+      },
+      include: { academicYear: true },
+    });
+
+    await this.auditService.log({
+      schoolId: term.academicYear.schoolId,
+      actorId: caller.userId,
+      action: 'TERM.UPDATE',
+      resource: 'Term',
+      resourceId: id,
+      ipAddress,
+      userAgent,
+      metadata: { ...dto },
+    });
+
+    return updated;
   }
 }

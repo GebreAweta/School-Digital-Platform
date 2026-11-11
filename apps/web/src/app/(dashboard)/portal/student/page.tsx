@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   GraduationCap,
@@ -40,7 +40,8 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import { formatEthiopianDate, gregorianToEthiopian } from '@edunexus/shared';
+import { useCalendarStore } from '@/lib/calendar-store';
+import { gregorianToEthiopian, formatEthiopianDate, calculateScoreGrade, DEFAULT_ETHIOPIAN_MOE_GRADING_SCALE } from '@edunexus/shared';
 
 type StudentTab =
   | 'DASHBOARD'
@@ -59,10 +60,88 @@ type StudentTab =
   | 'EVENTS';
 
 export default function StudentPortalPage() {
+  const { currentAcademicYear, currentTerm } = useCalendarStore();
+  const todayEth = gregorianToEthiopian(new Date());
   const { locale, t } = useI18n();
   const [activeTab, setActiveTab] = useState<StudentTab>('DASHBOARD');
   const [selectedDay, setSelectedDay] = useState<'ALL' | 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI'>('ALL');
   const [submissionSuccess, setSubmissionSuccess] = useState<string | null>(null);
+
+  // Sync activeTab with URL ?tab= query parameter & sidebar navigation events
+  useEffect(() => {
+    const syncFromUrl = () => {
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        const tab = params.get('tab')?.toUpperCase();
+        if (
+          tab &&
+          [
+            'DASHBOARD',
+            'TIMETABLE',
+            'SUBJECTS',
+            'TEACHERS',
+            'ASSIGNMENTS',
+            'SUBMISSIONS',
+            'GRADES',
+            'ATTENDANCE',
+            'MATERIALS',
+            'ANNOUNCEMENTS',
+            'NOTIFICATIONS',
+            'PROGRESS',
+            'REPORT_CARD',
+            'EVENTS',
+          ].includes(tab)
+        ) {
+          setActiveTab(tab as StudentTab);
+        }
+      }
+    };
+
+    syncFromUrl();
+    window.addEventListener('popstate', syncFromUrl);
+    const handleCustomTab = (e: any) => {
+      if (e.detail) {
+        const detailTab = String(e.detail).toUpperCase();
+        if (
+          [
+            'DASHBOARD',
+            'TIMETABLE',
+            'SUBJECTS',
+            'TEACHERS',
+            'ASSIGNMENTS',
+            'SUBMISSIONS',
+            'GRADES',
+            'ATTENDANCE',
+            'MATERIALS',
+            'ANNOUNCEMENTS',
+            'NOTIFICATIONS',
+            'PROGRESS',
+            'REPORT_CARD',
+            'EVENTS',
+          ].includes(detailTab)
+        ) {
+          setActiveTab(detailTab as StudentTab);
+        }
+      } else {
+        syncFromUrl();
+      }
+    };
+    window.addEventListener('edunexus_tab_change', handleCustomTab);
+    return () => {
+      window.removeEventListener('popstate', syncFromUrl);
+      window.removeEventListener('edunexus_tab_change', handleCustomTab);
+    };
+  }, []);
+
+  const handleTabSwitch = (tabKey: StudentTab) => {
+    setActiveTab(tabKey);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', tabKey.toLowerCase());
+      window.history.pushState(null, '', url.toString());
+      window.dispatchEvent(new CustomEvent('edunexus_tab_change', { detail: tabKey.toLowerCase() }));
+    }
+  };
 
   // Assignment submission form state
   const [uploadAssignmentId, setUploadAssignmentId] = useState('asg-01');
@@ -252,23 +331,6 @@ export default function StudentPortalPage() {
     setNotifications(notifications.map((n) => ({ ...n, read: true })));
   };
 
-  const navTabs: { key: StudentTab; labelEn: string; labelAm: string; icon: React.ElementType; badge?: string }[] = [
-    { key: 'DASHBOARD', labelEn: 'Dashboard', labelAm: 'ዳሽቦርድ', icon: Sparkles },
-    { key: 'TIMETABLE', labelEn: 'Timetable', labelAm: 'የክፍለ-ጊዜ ሰሌዳ', icon: Clock },
-    { key: 'SUBJECTS', labelEn: 'Subjects', labelAm: 'የትምህርት አይነቶች', icon: BookOpen },
-    { key: 'TEACHERS', labelEn: 'Teachers', labelAm: 'መምህራን', icon: Users },
-    { key: 'ASSIGNMENTS', labelEn: 'Assignments', labelAm: 'የቤት ስራዎች', icon: FileText, badge: '2 Due' },
-    { key: 'SUBMISSIONS', labelEn: 'Submissions', labelAm: 'የተሰጡ ስራዎች', icon: Upload },
-    { key: 'GRADES', labelEn: 'Grades', labelAm: 'ውጤቶች', icon: Award },
-    { key: 'ATTENDANCE', labelEn: 'Attendances', labelAm: 'መገኘት', icon: CalendarCheck },
-    { key: 'MATERIALS', labelEn: 'Learning Materials', labelAm: 'የትምህርት መጽሐፍት', icon: Library },
-    { key: 'ANNOUNCEMENTS', labelEn: 'Announcements', labelAm: 'ማስታወቂያዎች', icon: Megaphone },
-    { key: 'NOTIFICATIONS', labelEn: 'Notifications', labelAm: 'ማሳወቂያዎች', icon: Bell, badge: '2 New' },
-    { key: 'PROGRESS', labelEn: 'Academic Progress', labelAm: 'የትምህርት እድገት', icon: TrendingUp },
-    { key: 'REPORT_CARD', labelEn: 'Report Cards', labelAm: 'የውጤት ካርድ', icon: FileSpreadsheet },
-    { key: 'EVENTS', labelEn: 'School Events', labelAm: 'የትምህርት ቤት ሁነቶች', icon: Calendar },
-  ];
-
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Student Top Identity Banner */}
@@ -310,42 +372,6 @@ export default function StudentPortalPage() {
               Section Rank: {student.rank}
             </span>
           </div>
-        </div>
-      </div>
-
-      {/* 14-Module Navigation Segment Bar */}
-      <div className="bg-white rounded-xl border border-slate-200 p-1.5 shadow-xs overflow-x-auto">
-        <div className="flex items-center gap-1 min-w-max">
-          {navTabs.map((tab) => {
-            const Icon = tab.icon;
-            const isSelected = activeTab === tab.key;
-
-            return (
-              <button
-                key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-                  isSelected
-                    ? 'bg-primary-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-              >
-                <Icon className={`h-3.5 w-3.5 ${isSelected ? 'text-accent-300' : 'text-slate-400'}`} />
-                <span>{locale === 'am' ? tab.labelAm : tab.labelEn}</span>
-                {tab.badge && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded text-[10px] font-mono font-bold ${
-                      isSelected
-                        ? 'bg-primary-800 text-accent-200'
-                        : 'bg-slate-200 text-slate-700'
-                    }`}
-                  >
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
         </div>
       </div>
 
@@ -395,7 +421,7 @@ export default function StudentPortalPage() {
                   <span>{locale === 'am' ? 'የዛሬ ክፍለ-ጊዜያት' : "Today's Schedule (Period by Period)"}</span>
                 </h3>
                 <button
-                  onClick={() => setActiveTab('TIMETABLE')}
+                  onClick={() => handleTabSwitch('TIMETABLE')}
                   className="text-xs text-primary-600 font-bold hover:underline"
                 >
                   View Full Week &rarr;
@@ -454,7 +480,7 @@ export default function StudentPortalPage() {
                   <p className="text-xs font-bold text-amber-900">Physics Lab Writeup Due in 2 Days</p>
                   <p className="text-[11px] text-amber-800">Faraday’s Law experiment notes must be uploaded before Tikimt 22.</p>
                   <button
-                    onClick={() => setActiveTab('SUBMISSIONS')}
+                    onClick={() => handleTabSwitch('SUBMISSIONS')}
                     className="mt-1 text-xs font-bold text-amber-900 underline block"
                   >
                     Upload Submission Now
@@ -465,7 +491,7 @@ export default function StudentPortalPage() {
                   <p className="text-xs font-bold text-blue-900">Midterm Exam in 12 Days</p>
                   <p className="text-[11px] text-blue-800">Review syllabus coverage and lecture notes in Learning Materials.</p>
                   <button
-                    onClick={() => setActiveTab('MATERIALS')}
+                    onClick={() => handleTabSwitch('MATERIALS')}
                     className="mt-1 text-xs font-bold text-blue-900 underline block"
                   >
                     Download Study Guides
@@ -479,7 +505,7 @@ export default function StudentPortalPage() {
                 <h4 className="text-xs font-bold text-slate-900">Digital Student Smart Pass</h4>
                 <p className="text-[11px] text-slate-500 font-mono">ID: {student.nationalId}</p>
                 <button
-                  onClick={() => setActiveTab('REPORT_CARD')}
+                  onClick={() => handleTabSwitch('REPORT_CARD')}
                   className="w-full py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-colors"
                 >
                   View Official Records
@@ -498,7 +524,7 @@ export default function StudentPortalPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="font-bold text-slate-900 text-base">Weekly Class Timetable (7 Daily Periods)</h3>
-              <p className="text-xs text-slate-500">Grade 11 - Section A (Natural Science Stream) • 2017 E.C.</p>
+              <p className="text-xs text-slate-500">Grade 11 - Section A (Natural Science Stream) • {currentAcademicYear?.ethiopianYear || todayEth.year} {locale === 'am' ? 'ዓ.ም.' : 'E.C.'}</p>
             </div>
 
             {/* Day Filter */}
@@ -642,7 +668,7 @@ export default function StudentPortalPage() {
                 <p className="text-xs text-slate-500">Track task requirements, point weight, and submission deadlines</p>
               </div>
               <button
-                onClick={() => setActiveTab('SUBMISSIONS')}
+                onClick={() => handleTabSwitch('SUBMISSIONS')}
                 className="px-3 py-1.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold"
               >
                 Go to Submissions Portal &rarr;
@@ -683,7 +709,7 @@ export default function StudentPortalPage() {
                       <button
                         onClick={() => {
                           setUploadAssignmentId(asg.id);
-                          setActiveTab('SUBMISSIONS');
+                          handleTabSwitch('SUBMISSIONS');
                         }}
                         className="px-3 py-1.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs"
                       >
@@ -797,10 +823,10 @@ export default function StudentPortalPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="font-bold text-slate-900 text-base">Continuous Assessment Score Sheet</h3>
-              <p className="text-xs text-slate-500">Term 1 2017 E.C. Ministry of Education 60% Continuous Assessment</p>
+              <p className="text-xs text-slate-500">{currentTerm?.name || 'Term 1'} {currentAcademicYear?.ethiopianYear || todayEth.year} E.C. Ministry of Education Continuous Assessment</p>
             </div>
             <button
-              onClick={() => setActiveTab('REPORT_CARD')}
+              onClick={() => handleTabSwitch('REPORT_CARD')}
               className="px-3.5 py-1.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs"
             >
               View Official Report Card &rarr;
@@ -1112,7 +1138,7 @@ export default function StudentPortalPage() {
       {activeTab === 'EVENTS' && (
         <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
           <div>
-            <h3 className="font-bold text-slate-900 text-base">Academic Year 2017 E.C. Calendar & Events</h3>
+            <h3 className="font-bold text-slate-900 text-base">Academic Year {currentAcademicYear?.ethiopianYear || todayEth.year} E.C. Calendar & Events</h3>
             <p className="text-xs text-slate-500">Key institutional examination dates, science fairs, and national recesses</p>
           </div>
 
