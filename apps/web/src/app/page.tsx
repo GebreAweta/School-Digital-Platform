@@ -1215,7 +1215,7 @@ export default function LandingPage() {
               </h4>
               <ul className="space-y-2 text-xs">
                 <li>
-                  <Link href="/portal" className="hover:text-emerald-400 transition-colors">
+                  <Link href="/login" className="hover:text-emerald-400 transition-colors">
                     {isAm ? 'የሚና መግቢያዎች' : 'Role Portals'}
                   </Link>
                 </li>

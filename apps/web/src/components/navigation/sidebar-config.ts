@@ -26,7 +26,6 @@ import {
   UserCheck,
   Building2,
   Lock,
-  Layers,
   Sparkles,
   User,
   Shield,
@@ -283,42 +282,7 @@ export const PARENT_SIDEBAR_CONFIG: DashboardSidebarConfig = {
   ],
 };
 
-// 5. PORTALS DIRECTORY SIDEBAR
-export const PORTAL_SIDEBAR_CONFIG: DashboardSidebarConfig = {
-  id: 'portal',
-  nameEn: 'All Portals Hub',
-  nameAm: 'ሁሉም ፖርታሎች',
-  subtitleEn: 'EduNexus Ethiopia Multi-Role',
-  subtitleAm: 'የተጠቃሚዎች ማውጫ',
-  badgeEn: 'Role Directory',
-  badgeAm: 'የሚናዎች ዝርዝር',
-  badgeColor: 'bg-purple-50 text-purple-700 border-purple-200',
-  icon: Layers,
-  sections: [
-    {
-      sectionTitle: 'Institutional Leadership',
-      sectionTitleAm: 'አመራርና አስተዳደር',
-      items: [
-        { title: 'Portals Directory', titleAm: 'የፖርታሎች ማውጫ', href: '/portal', icon: Layers, exact: true },
-        { title: 'Executive Leadership', titleAm: 'ዋና አመራር (ርዕሰ-መምህር)', href: '/portal/leadership', icon: Shield },
-        { title: 'Academic Coordination', titleAm: 'የትምህርት አስተባባሪ', href: '/portal/academics', icon: BookOpen },
-        { title: 'School Administration', titleAm: 'አስተዳዳሪ ፖርታል', href: '/portal/admin', icon: Building2 },
-        { title: 'Finance & Tuition Desk', titleAm: 'ፋይናንስና ሂሳብ ሹም', href: '/portal/finance', icon: DollarSign },
-      ],
-    },
-    {
-      sectionTitle: 'Academic Community',
-      sectionTitleAm: 'የማስተማር ማህበረሰብ',
-      items: [
-        { title: 'Teacher & Faculty Portal', titleAm: 'የመምህራን ፖርታል', href: '/portal/teacher', icon: Award },
-        { title: 'Student Learner Portal', titleAm: 'የተማሪ ፖርታል', href: '/portal/student', icon: GraduationCap },
-        { title: 'Parent Guardian Portal', titleAm: 'የወላጅ ፖርታል', href: '/portal/parent', icon: Heart },
-      ],
-    },
-  ],
-};
-
-// 6. SETTINGS & SECURITY SIDEBAR
+// 5. SETTINGS & SECURITY SIDEBAR
 export const SETTINGS_SIDEBAR_CONFIG: DashboardSidebarConfig = {
   id: 'settings',
   nameEn: 'Settings & Security',

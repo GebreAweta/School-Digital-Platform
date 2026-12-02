@@ -57,7 +57,7 @@ export function middleware(request: NextRequest) {
     if (roles.includes('STUDENT')) {
       return NextResponse.redirect(new URL('/student', request.url));
     }
-    return NextResponse.redirect(new URL('/portal', request.url));
+    return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
   // 2. If attempting to access protected route without valid session, issue server-side 307

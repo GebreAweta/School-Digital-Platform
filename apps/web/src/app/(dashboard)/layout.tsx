@@ -10,8 +10,6 @@ import {
   Search,
   School,
   LogOut,
-  ChevronRight,
-  Shield,
   PanelLeftClose,
   PanelLeft,
   Calendar,
@@ -20,6 +18,7 @@ import { useI18n } from '@/lib/i18n';
 import { formatEthiopianDate, gregorianToEthiopian } from '@edunexus/shared';
 import { useRoleStore, ROLE_PORTAL_PATHS } from '@/lib/role-store';
 import { useCalendarStore } from '@/lib/calendar-store';
+import { clearAuthTokens } from '@/lib/api/client';
 import { DashboardSidebar } from '@/components/navigation/DashboardSidebar';
 
 export default function DashboardLayout({
@@ -40,6 +39,7 @@ export default function DashboardLayout({
   } = useCalendarStore();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -61,7 +61,25 @@ export default function DashboardLayout({
     }
   };
 
-  const targetPortal = mounted ? (ROLE_PORTAL_PATHS[currentRole] || '/portal') : '/portal';
+  const targetPortal = mounted ? (ROLE_PORTAL_PATHS[currentRole] || '/dashboard') : '/dashboard';
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // Proceed with local cleanup even if request fails
+    } finally {
+      clearAuthTokens();
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('edunexus_current_role');
+        document.cookie =
+          'edunexus_session=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax';
+        window.location.replace('/login');
+      }
+    }
+  };
 
   // Compute today's Ethiopian date dynamically from real date
   const todayEth = gregorianToEthiopian(new Date());
@@ -120,15 +138,6 @@ export default function DashboardLayout({
                 {mounted ? currentProfile.schoolName : 'Menelik II Secondary School'}
               </p>
             </div>
-          </Link>
-
-          {/* Direct link back to All Portals Directory */}
-          <Link
-            href="/portal"
-            className="hidden xl:inline-flex items-center gap-1.5 ml-3 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:text-primary-700 bg-slate-50 hover:bg-primary-50 rounded-lg border border-slate-200 transition-colors"
-          >
-            <Shield className="h-3.5 w-3.5 text-primary-600" />
-            <span>All Portals</span>
           </Link>
         </div>
 
@@ -220,14 +229,16 @@ export default function DashboardLayout({
             </Link>
 
             {/* Logout Shortcut */}
-            <Link
-              href="/login"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors ml-0.5"
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors ml-0.5 disabled:opacity-50"
               title="Sign Out"
               aria-label="Sign Out"
             >
               <LogOut className="h-4 w-4" />
-            </Link>
+            </button>
           </div>
         </div>
       </header>

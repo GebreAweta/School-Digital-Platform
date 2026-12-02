@@ -15,7 +15,6 @@ import {
   TEACHER_SIDEBAR_CONFIG,
   STUDENT_SIDEBAR_CONFIG,
   PARENT_SIDEBAR_CONFIG,
-  PORTAL_SIDEBAR_CONFIG,
   SETTINGS_SIDEBAR_CONFIG,
 } from './sidebar-config';
 
@@ -75,9 +74,6 @@ export function DashboardSidebar({
     ) {
       return ADMIN_SIDEBAR_CONFIG;
     }
-    if (pathname.startsWith('/portal')) {
-      return PORTAL_SIDEBAR_CONFIG;
-    }
     if (pathname.startsWith('/settings') || pathname === '/profile') {
       return SETTINGS_SIDEBAR_CONFIG;
     }
@@ -123,7 +119,7 @@ export function DashboardSidebar({
         return currentTabParam === targetTab?.toLowerCase();
       }
     }
-    if (exact || href === '/admin' || href === '/teacher' || href === '/student' || href === '/parent' || href === '/portal') {
+    if (exact || href === '/admin' || href === '/teacher' || href === '/student' || href === '/parent') {
       return pathname === href;
     }
     return pathname.startsWith(href);
