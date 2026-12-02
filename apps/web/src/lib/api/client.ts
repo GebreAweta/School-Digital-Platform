@@ -135,10 +135,12 @@ export function clearAuthTokens(): void {
     localStorage.removeItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
     localStorage.removeItem(AUTH_STORAGE_KEYS.REFRESH_TOKEN);
     localStorage.removeItem(AUTH_STORAGE_KEYS.USER_INFO);
+    localStorage.removeItem('edunexus_current_role');
   }
   deleteCookie(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
   deleteCookie(AUTH_STORAGE_KEYS.REFRESH_TOKEN);
   deleteCookie(AUTH_STORAGE_KEYS.USER_INFO);
+  deleteCookie('edunexus_session');
 }
 
 // Token refresh mutex

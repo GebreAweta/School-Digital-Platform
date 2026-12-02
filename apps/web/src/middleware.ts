@@ -6,11 +6,6 @@ export function middleware(request: NextRequest) {
   const sessionCookie = request.cookies.get('edunexus_session')?.value;
   const tokenCookie = request.cookies.get('edunexus_access_token')?.value;
 
-  const isAuthPage =
-    pathname === '/login' ||
-    pathname === '/forgot-password' ||
-    pathname === '/reset-password';
-
   const isProtected =
     pathname.startsWith('/admin') ||
     pathname.startsWith('/teacher') ||
@@ -20,7 +15,7 @@ export function middleware(request: NextRequest) {
     pathname.startsWith('/settings') ||
     pathname === '/profile';
 
-  if (!isProtected && !isAuthPage) {
+  if (!isProtected) {
     return NextResponse.next();
   }
 
@@ -35,39 +30,14 @@ export function middleware(request: NextRequest) {
 
   const isAuthenticated = Boolean(session || tokenCookie);
 
-  // 1. If user is authenticated and attempts to visit login/auth pages, redirect to dashboard
-  if (isAuthPage && isAuthenticated && session?.roles) {
-    const roles = session.roles;
-    if (
-      roles.includes('SUPER_ADMIN') ||
-      roles.includes('SCHOOL_ADMIN') ||
-      roles.includes('PRINCIPAL') ||
-      roles.includes('VICE_PRINCIPAL') ||
-      roles.includes('ACADEMIC_COORDINATOR') ||
-      roles.includes('ACCOUNTANT')
-    ) {
-      return NextResponse.redirect(new URL('/admin', request.url));
-    }
-    if (roles.includes('TEACHER') || roles.includes('CLASS_TEACHER')) {
-      return NextResponse.redirect(new URL('/teacher', request.url));
-    }
-    if (roles.includes('PARENT')) {
-      return NextResponse.redirect(new URL('/parent', request.url));
-    }
-    if (roles.includes('STUDENT')) {
-      return NextResponse.redirect(new URL('/student', request.url));
-    }
-    return NextResponse.redirect(new URL('/dashboard', request.url));
-  }
-
-  // 2. If attempting to access protected route without valid session, issue server-side 307
+  // 1. If attempting to access protected route without valid session, issue server-side 307
   if (isProtected && !isAuthenticated) {
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('callbackUrl', pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  // 3. Granular Role-Based Access Control (RBAC) at Edge
+  // 2. Granular Role-Based Access Control (RBAC) at Node.js Middleware
   if (isProtected && session?.roles) {
     const roles = session.roles;
 
@@ -125,9 +95,6 @@ export function middleware(request: NextRequest) {
 export const config = {
   runtime: 'nodejs',
   matcher: [
-    '/login',
-    '/forgot-password',
-    '/reset-password',
     '/admin/:path*',
     '/teacher/:path*',
     '/student/:path*',
