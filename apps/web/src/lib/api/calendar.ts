@@ -61,43 +61,43 @@ export interface UpdateTermPayload {
 }
 
 export async function getAcademicYears(): Promise<AcademicYearDto[]> {
-  const res = await apiClient.get<AcademicYearDto[]>('/api/v1/academics/academic-years');
+  const res = await apiClient.get<AcademicYearDto[]>('/academics/academic-years');
   return res.data || [];
 }
 
 export async function getCurrentAcademicYear(): Promise<AcademicYearDto> {
-  const res = await apiClient.get<AcademicYearDto>('/api/v1/academics/academic-years/current');
+  const res = await apiClient.get<AcademicYearDto>('/academics/academic-years/current');
   if (!res.data) throw new Error('No active academic year found');
   return res.data;
 }
 
 export async function createAcademicYear(payload: CreateAcademicYearPayload): Promise<AcademicYearDto> {
-  const res = await apiClient.post<AcademicYearDto>('/api/v1/academics/academic-years', payload);
+  const res = await apiClient.post<AcademicYearDto>('/academics/academic-years', payload);
   if (!res.data) throw new Error('Failed to create academic year');
   return res.data;
 }
 
 export async function setCurrentAcademicYear(id: string): Promise<AcademicYearDto> {
-  const res = await apiClient.patch<AcademicYearDto>(`/api/v1/academics/academic-years/${id}/current`);
+  const res = await apiClient.patch<AcademicYearDto>(`/academics/academic-years/${id}/current`);
   if (!res.data) throw new Error('Failed to set current academic year');
   return res.data;
 }
 
 export async function getTerms(academicYearId?: string): Promise<TermDto[]> {
-  const res = await apiClient.get<TermDto[]>('/api/v1/academics/terms', {
+  const res = await apiClient.get<TermDto[]>('/academics/terms', {
     params: academicYearId ? { academicYearId } : undefined,
   });
   return res.data || [];
 }
 
 export async function createTerm(payload: CreateTermPayload): Promise<TermDto> {
-  const res = await apiClient.post<TermDto>('/api/v1/academics/terms', payload);
+  const res = await apiClient.post<TermDto>('/academics/terms', payload);
   if (!res.data) throw new Error('Failed to create term');
   return res.data;
 }
 
 export async function updateTerm(id: string, payload: UpdateTermPayload): Promise<TermDto> {
-  const res = await apiClient.patch<TermDto>(`/api/v1/academics/terms/${id}`, payload);
+  const res = await apiClient.patch<TermDto>(`/academics/terms/${id}`, payload);
   if (!res.data) throw new Error('Failed to update term');
   return res.data;
 }

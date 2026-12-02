@@ -436,7 +436,7 @@ export default function LandingPage() {
                 </Link>
 
                 <a
-                  href="http://localhost:4000/docs"
+                  href="/docs"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full sm:w-auto px-5 py-4 rounded-xl text-xs font-mono font-semibold text-slate-400 hover:text-slate-200 bg-slate-950/60 border border-slate-800/80 hover:border-slate-700 flex items-center justify-center gap-1.5 transition-all"
@@ -1255,7 +1255,7 @@ export default function LandingPage() {
               <ul className="space-y-2 text-xs">
                 <li>
                   <a
-                    href="http://localhost:4000/docs"
+                    href="/docs"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-emerald-400 transition-colors flex items-center gap-1.5"
@@ -1266,7 +1266,7 @@ export default function LandingPage() {
                 </li>
                 <li>
                   <a
-                    href="http://localhost:4000/api/v1/health"
+                    href="/api/v1/health"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-emerald-400 transition-colors"

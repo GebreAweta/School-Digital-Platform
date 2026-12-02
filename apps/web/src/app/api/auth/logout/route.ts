@@ -9,7 +9,10 @@ export async function POST() {
     // Notify backend to revoke active database session
     if (token) {
       try {
-        await fetch('http://localhost:4000/api/v1/auth/logout', {
+        const apiBaseUrl =
+          process.env.API_URL || process.env.API_BASE_URL || 'http://localhost:4000';
+        const normalizedBaseUrl = apiBaseUrl.endsWith('/') ? apiBaseUrl : `${apiBaseUrl}/`;
+        await fetch(new URL('api/v1/auth/logout', normalizedBaseUrl), {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${token}`,

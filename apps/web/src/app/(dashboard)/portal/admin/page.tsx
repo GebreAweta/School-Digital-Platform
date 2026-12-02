@@ -230,7 +230,7 @@ export default function AdminPortalPage() {
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                 <div>
                   <p className="text-xs font-bold text-slate-900">NestJS Modular Core API</p>
-                  <p className="text-[11px] text-slate-500">Service: http://localhost:4000/api/v1</p>
+                  <p className="text-[11px] text-slate-500">Service: /api/v1</p>
                 </div>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
                   HEALTHY (200 OK)

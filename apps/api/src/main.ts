@@ -20,8 +20,9 @@ async function bootstrap() {
   );
 
   // Enable CORS with secure defaults
+  const allowedOrigins = process.env.ALLOWED_ORIGINS || process.env.CORS_ALLOWED_ORIGINS;
   app.enableCors({
-    origin: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : '*',
+    origin: allowedOrigins ? allowedOrigins.split(',') : '*',
     credentials: true,
   });
 

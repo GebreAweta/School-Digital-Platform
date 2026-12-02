@@ -207,13 +207,23 @@ async function refreshAccessToken(apiBaseUrl: string): Promise<string | null> {
  * Main API client class
  */
 export class ApiClient {
-  private readonly baseUrl: string;
+  private readonly explicitBaseUrl?: string;
 
   constructor(baseUrl?: string) {
-    this.baseUrl =
-      baseUrl ||
-      (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_URL) ||
-      '/api/v1';
+    this.explicitBaseUrl = baseUrl;
+  }
+
+  private getBaseUrl(): string {
+    if (this.explicitBaseUrl) {
+      return this.explicitBaseUrl;
+    }
+    if (typeof window === 'undefined' && typeof process !== 'undefined') {
+      const boundApiUrl = process.env.API_URL || process.env.API_BASE_URL;
+      if (boundApiUrl) {
+        return `${boundApiUrl.replace(/\/+$/, '')}/api/v1`;
+      }
+    }
+    return (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_URL) || '/api/v1';
   }
 
   private buildUrl(
@@ -223,7 +233,7 @@ export class ApiClient {
     const isAbsolute = endpoint.startsWith('http://') || endpoint.startsWith('https://');
     let urlString = isAbsolute
       ? endpoint
-      : `${this.baseUrl.replace(/\/+$/, '')}/${endpoint.replace(/^\/+/, '')}`;
+      : `${this.getBaseUrl().replace(/\/+$/, '')}/${endpoint.replace(/^\/+/, '')}`;
 
     if (params) {
       const searchParams = new URLSearchParams();
@@ -306,7 +316,7 @@ export class ApiClient {
       endpoint.includes('/auth/logout');
 
     if (response.status === 401 && !skipAuth && !isAuthEndpoint) {
-      const newToken = await refreshAccessToken(this.baseUrl);
+      const newToken = await refreshAccessToken(this.getBaseUrl());
       if (newToken) {
         // Retry original request once with fresh token
         const retryHeaders = {

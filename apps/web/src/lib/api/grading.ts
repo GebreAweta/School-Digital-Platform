@@ -20,7 +20,7 @@ export interface UpdateGradingScalePayload {
 
 export async function getGradingScale(): Promise<GradingScaleConfig> {
   try {
-    const res = await apiClient.get<GradingScaleConfig>('/api/v1/assessments/grading-scale');
+    const res = await apiClient.get<GradingScaleConfig>('/assessments/grading-scale');
     return res.data || DEFAULT_ETHIOPIAN_MOE_GRADING_SCALE;
   } catch (error) {
     console.warn('Failed to load remote grading scale, using Ministry of Education default:', error);
@@ -29,6 +29,6 @@ export async function getGradingScale(): Promise<GradingScaleConfig> {
 }
 
 export async function updateGradingScale(payload: UpdateGradingScalePayload): Promise<GradingScaleConfig> {
-  const res = await apiClient.put<GradingScaleConfig>('/api/v1/assessments/grading-scale', payload);
+  const res = await apiClient.put<GradingScaleConfig>('/assessments/grading-scale', payload);
   if (!res.data) throw new Error("Failed to update grading scale"); return res.data;
 }

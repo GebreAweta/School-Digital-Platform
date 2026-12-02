@@ -126,7 +126,8 @@ export default function LoginPage() {
     const targetRole: UserRole = matched?.role || (selectedDomain === 'ADMIN' ? 'SCHOOL_ADMIN' : selectedDomain === 'FACULTY' ? 'TEACHER' : selectedDomain === 'STUDENT' ? 'STUDENT' : 'PARENT');
 
     try {
-      const response = await fetch('http://localhost:4000/api/v1/auth/login', {
+      const apiBaseUrl = (process.env.NEXT_PUBLIC_API_URL || '/api/v1').replace(/\/+$/, '');
+      const response = await fetch(`${apiBaseUrl}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
